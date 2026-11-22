@@ -21,13 +21,16 @@ spec:
   install:
     remediation:
       retries: 3
-  # No automatic rollback on a failed upgrade (homebudget spec
+  # No automatic rollback on a failed upgrade (homebudget repository:
   # docs/superpowers/specs/2026-11-22-postgresql-19-design.md, decision O5):
   # a Helm rollback never reverted Alembic migrations, and during a PostgreSQL
   # major upgrade it would re-apply the old image in the middle of pg_upgrade.
   # A failure stays visible through the tekton/homebudget-release status
   # (verify-production), and the Deployment rolling update keeps the old pods
   # serving until new ones are ready.
+  # When helm-controller is upgraded to a version with `upgrade.strategy`, set
+  # `upgrade.strategy.name: RemediateOnFailure` so 'no retry, no rollback'
+  # doesn't depend on a feature-gate default.
   upgrade:
     remediation:
       retries: 0
