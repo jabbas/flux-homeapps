@@ -13,14 +13,25 @@ spec:
     kind: OCIRepository
     name: homebudget
   interval: 1m0s
-  # zimny start (CNPG na iSCSI + migracje + garage-init) — nieudana pierwsza instalacja = odinstalowanie i osierocone PV Retain
-  timeout: 15m0s
+  # 30 minutes: a cold start (CloudNativePG on iSCSI + migrations + garage-init)
+  # already takes long, and a PostgreSQL major upgrade (pg_upgrade) adds
+  # minutes. A failed first install is uninstalled and leaves orphaned Retain
+  # volumes, so the timeout must be generous.
+  timeout: 30m0s
   install:
     remediation:
       retries: 3
+  # No automatic rollback on a failed upgrade (homebudget spec
+  # docs/superpowers/specs/2026-11-22-postgresql-19-design.md, decision O5):
+  # a Helm rollback never reverted Alembic migrations, and during a PostgreSQL
+  # major upgrade it would re-apply the old image in the middle of pg_upgrade.
+  # A failure stays visible through the tekton/homebudget-release status
+  # (verify-production), and the Deployment rolling update keeps the old pods
+  # serving until new ones are ready.
   upgrade:
     remediation:
-      retries: 3
+      retries: 0
+      remediateLastFailure: false
   # Token administracyjny i rpc_secret Garage są WARTOŚCIAMI Helma
   # (garage.subchart.adminToken/rpcSecret — subchart Garage renderuje je do
   # WŁASNEGO Secretu), nie odwołaniami do sekretu istniejącego z zewnątrz —
