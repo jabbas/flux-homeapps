@@ -11,7 +11,11 @@ database:
   # only to newly created volumes. Each instance must be re-created once
   # (replica first, then switchover, then the former primary) to move over.
   storageClass: zfs-iscsi-db
-  snapshotClassName: democratic-csi
+  # The volumes above are iSCSI zvols (zfs-iscsi-db), so snapshots need the iSCSI
+  # driver's class. The NFS class (democratic-csi) snapshots a stale NFS dataset of
+  # the same name left over from before the move to iSCSI: CNPG still reports the
+  # backup "completed" but it holds no live data.
+  snapshotClassName: democratic-csi-iscsi
   # Six-field cron (seconds first). Staggered 30 minutes after authentik and
   # ibakery so the three clusters do not checkpoint and snapshot simultaneously.
   backupSchedule: "0 30 2 * * 1"  # Mondays 02:30:00
