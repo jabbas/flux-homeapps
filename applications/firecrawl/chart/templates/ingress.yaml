@@ -19,7 +19,7 @@ spec:
       - X-authentik-email
 {{- end }}
 ---
-# API paths: no Authentik auth (BULL_AUTH_KEY protects only the admin routes below)
+# API paths: no Authentik auth (the public port has no admin routes; see the UI Ingress below)
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -71,20 +71,14 @@ spec:
     - host: {{ .Values.ingress.host }}
       http:
         paths:
+          # Queue board on the internal admin listener (no key; Authentik is the gate).
           - path: /admin
             pathType: Prefix
             backend:
               service:
-                name: {{ $apiServiceName }}
+                name: {{ .Release.Name }}-firecrawl-admin
                 port:
-                  number: 3002
-          - path: /queues
-            pathType: Prefix
-            backend:
-              service:
-                name: {{ $apiServiceName }}
-                port:
-                  number: 3002
+                  number: 3003
           # forward_single login returns to /outpost.goauthentik.io/callback on this host;
           # the router needs this path so the forwardAuth middleware can handle it (the
           # backend is never reached for this path).
