@@ -2,8 +2,16 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":dependencyDashboard"],
   "timezone": "Europe/Warsaw",
-  "flux": { "fileMatch": ["\\.ya?ml$"] },
-  "helmv3": { "fileMatch": ["/chart/Chart\\.ya?ml$"] },
+  "flux": {
+    "managerFilePatterns": [
+      "/\\.ya?ml$/"
+    ]
+  },
+  "helmv3": {
+    "managerFilePatterns": [
+      "//chart/Chart\\.ya?ml$/"
+    ]
+  },
   "packageRules": [
     { "matchManagers": ["flux", "helmv3"], "automerge": false },
     { "matchUpdateTypes": ["major"], "labels": ["dependencies", "major"] },
