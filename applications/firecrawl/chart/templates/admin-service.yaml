@@ -1,0 +1,20 @@
+{{- if and .Values.ingress.enabled .Values.authentik.enabled }}
+---
+# Service for the internal admin listener (ADMIN_INTERNAL_PORT, set by the postRenderer in
+# applications/firecrawl/release.yaml). That listener has no key check, so only the
+# Authentik-protected Ingress (ingress.yaml) is meant to route to it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-firecrawl-admin
+  labels:
+    {{- include "firecrawl-stack.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: firecrawl-api
+  ports:
+    - name: admin
+      port: 3003
+      targetPort: 3003
+      protocol: TCP
+{{- end }}
