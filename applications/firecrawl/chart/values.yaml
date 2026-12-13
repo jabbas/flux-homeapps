@@ -37,12 +37,15 @@ firecrawl:
   # Images - official GHCR (x86)
   image:
     repository: ghcr.io/firecrawl/firecrawl
-    tag: latest
+    # Floating major tag: takes patch and minor releases on pod (re)creation but no
+    # major jump (was :latest). Deliberately not pinned to an exact version or digest.
+    tag: "2"
     pullPolicy: Always
     dockerSecretEnabled: false
 
   playwright:
     repository: ghcr.io/firecrawl/playwright-service
+    # No semver tags upstream (only latest and sha-<hash>), so this stays on latest.
     tag: latest
     pullPolicy: Always
     replicaCount: 1
