@@ -54,6 +54,17 @@ spec:
                                 key: password
                           - name: NUQ_DATABASE_URL
                             value: "postgresql://firecrawl:$(POSTGRES_PASSWORD)@firecrawl-firecrawl-stack-db-rw:5432/firecrawl"
+                          # Admin routes stay disabled while BULL_AUTH_KEY is empty. The key comes
+                          # from the GeneratedSecret in chart/templates/bull-auth-key.yaml.
+                          # PATH_ROUTES serves the board at /admin/<key>/queues: a browser cannot
+                          # send the Authorization header that /admin/ops/queues requires.
+                          - name: BULL_AUTH_KEY
+                            valueFrom:
+                              secretKeyRef:
+                                name: firecrawl-bull-auth
+                                key: BULL_AUTH_KEY
+                          - name: BULL_AUTH_KEY_PATH_ROUTES
+                            value: "true"
           - target:
               kind: Deployment
               name: firecrawl-firecrawl-worker
