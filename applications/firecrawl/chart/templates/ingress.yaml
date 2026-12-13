@@ -19,7 +19,7 @@ spec:
       - X-authentik-email
 {{- end }}
 ---
-# API paths: no Authentik auth, rely on BULL_AUTH_KEY
+# API paths: no Authentik auth (BULL_AUTH_KEY protects only the admin routes below)
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -79,6 +79,16 @@ spec:
                 port:
                   number: 3002
           - path: /queues
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $apiServiceName }}
+                port:
+                  number: 3002
+          # forward_single login returns to /outpost.goauthentik.io/callback on this host;
+          # the router needs this path so the forwardAuth middleware can handle it (the
+          # backend is never reached for this path).
+          - path: /outpost.goauthentik.io
             pathType: Prefix
             backend:
               service:
