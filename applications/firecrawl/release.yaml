@@ -37,6 +37,15 @@ spec:
                   spec:
                     containers:
                       - name: api
+                        # The vendored upstream chart hardcodes /v0/health/*; Firecrawl 2.11
+                        # serves the probes at /health/liveness and /health/readiness
+                        # (the /v0 prefix returns 404 and the pod is killed by the liveness probe).
+                        livenessProbe:
+                          httpGet:
+                            path: /health/liveness
+                        readinessProbe:
+                          httpGet:
+                            path: /health/readiness
                         env:
                           - name: POSTGRES_PASSWORD
                             valueFrom:
