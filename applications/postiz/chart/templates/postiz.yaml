@@ -76,6 +76,10 @@ spec:
               value: local
             - name: UPLOAD_DIRECTORY
               value: /uploads
+            # Value from the spec. The v2.30.0 code reads the variable named
+            # NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY, but only for media paths
+            # without "http"; the local storage always stores full URLs
+            # (FRONTEND_URL/uploads/...), so that branch is not reached.
             - name: NEXT_PUBLIC_UPLOAD_DIRECTORY
               value: /uploads
             # Channel tokens are stored encrypted in the database. The key must
@@ -110,6 +114,8 @@ spec:
             # (18 cores) per process; three processes use it (spec D3).
             - name: DATABASE_URL
               value: {{ printf "postgresql://postiz:$(POSTGRES_PASSWORD)@%s-rw:5432/postiz?connection_limit=10" $dbFullname | quote }}
+          # No /config volume: the upstream docker-compose mounts one, but nothing
+          # in the v2.30.0 source reads /config.
           volumeMounts:
             - name: uploads
               mountPath: /uploads
