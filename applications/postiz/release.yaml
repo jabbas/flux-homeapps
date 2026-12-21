@@ -1,0 +1,37 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: postiz
+  namespace: postiz
+spec:
+  # The names in chart/values.yaml (database host, Temporal frontend, secrets)
+  # assume this release name.
+  releaseName: postiz
+  chart:
+    spec:
+      chart: ./applications/postiz/chart
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: home-applications
+        namespace: flux-system
+  interval: 1m0s
+  # 30 minutes: a cold start is slow (two PostgreSQL instances on iSCSI, the
+  # Temporal schema Job that retries until the databases exist, "prisma db push",
+  # the Next.js start). A failed first install is uninstalled and leaves
+  # orphaned Retain volumes, so the timeout must be generous.
+  timeout: 30m0s
+  install:
+    remediation:
+      retries: 3
+  # No automatic rollback on a failed upgrade (same reasoning as homebudget):
+  # Postiz runs "prisma db push" on every start and the schema only moves
+  # forward. A rollback would start the old image against the NEW schema, the old
+  # "prisma db push" would try to drop columns, refuse without
+  # --accept-data-loss and the pod would crash-loop. A failure stays visible as a
+  # failed HelmRelease; fix forward or restore the last daily snapshot.
+  upgrade:
+    remediation:
+      retries: 0
+      remediateLastFailure: false
