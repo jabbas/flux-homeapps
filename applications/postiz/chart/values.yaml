@@ -1,0 +1,130 @@
+---
+nameOverride: ""
+fullnameOverride: ""
+
+# --- Upstream temporal subchart overrides (charts/temporal-1.10.0.tgz) ---
+#
+# Subchart values cannot use templates, so the names below are literal. They
+# assume the Helm release is called "postiz" and the chart is "postiz-stack"
+# (fullname "postiz-postiz-stack"). Change them together with the release name.
+#   database service:  postiz-postiz-stack-db-rw:5432
+#   database secret:   postiz-postiz-stack-db-app (key "password", made by CloudNativePG)
+# Temporal frontend service (rendered by the subchart): postiz-temporal-frontend:7233
+
+temporal:
+  server:
+    enabled: true
+    config:
+      persistence:
+        defaultStore: default
+        visibilityStore: visibility
+        # CANNOT be changed after the first start (a different value means a new
+        # Temporal instance and loss of scheduled workflows). 16 is plenty for one
+        # user; the upstream default of 512 only adds constant background load.
+        numHistoryShards: 16
+        datastores:
+          default:
+            sql:
+              pluginName: postgres12
+              databaseName: temporal
+              connectAddr: "postiz-postiz-stack-db-rw:5432"
+              connectProtocol: tcp
+              user: postiz
+              existingSecret: postiz-postiz-stack-db-app
+              secretKey: password
+              # CloudNativePG creates the databases (templates/database.yaml).
+              createDatabase: false
+              manageSchema: true
+              # Connection budget (spec D3): 4 services x 2 stores x 5 connections.
+              maxConns: 5
+              maxIdleConns: 2
+          visibility:
+            sql:
+              pluginName: postgres12
+              databaseName: temporal_visibility
+              connectAddr: "postiz-postiz-stack-db-rw:5432"
+              connectProtocol: tcp
+              user: postiz
+              existingSecret: postiz-postiz-stack-db-app
+              secretKey: password
+              createDatabase: false
+              manageSchema: true
+              maxConns: 5
+              maxIdleConns: 2
+      namespaces:
+        create: true
+        # Flux does not run Helm hooks reliably (see schema.useHelmHooks below);
+        # the namespace job is a plain Job that retries until the frontend is up.
+        useHelmHooks: false
+        namespace:
+          - name: default
+            retention: 7d
+    frontend:
+      replicaCount: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+    history:
+      replicaCount: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          cpu: 1000m
+          memory: 768Mi
+    matching:
+      replicaCount: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+    worker:
+      replicaCount: 1
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+
+  # Web UI and admin tools are off: the UI would need an internal Ingress and an
+  # Authentik application (flux-home-system). Diagnose through logs for now.
+  web:
+    enabled: false
+  admintools:
+    enabled: false
+
+  schema:
+    # Plain Jobs instead of Helm hooks (recommended with Flux). The schema Job
+    # keeps upstream backoffLimit 100 and no activeDeadlineSeconds, so on a first
+    # install it retries until CloudNativePG has created the databases.
+    useHelmHooks: false
+    backoffLimit: 100
+    # Used by the schema and namespace Jobs (init containers and the "done" container).
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+
+  # Pod for "helm test" (not run by Flux unless enabled); explicit resources
+  # keep every container in the render accounted for.
+  test:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi

@@ -1,0 +1,16 @@
+apiVersion: v2
+name: postiz-stack
+description: Self-hosted Postiz social media scheduler with Temporal and a CNPG database
+type: application
+version: 0.1.0
+appVersion: "v2.30.0"
+
+dependencies:
+  # Temporal guarantees data compatibility only between consecutive minor
+  # versions of the server (appVersion of this subchart). When a Renovate pull
+  # request jumps more than one server minor version, upgrade step by step by
+  # hand. Renovate must also replace the vendored archive in charts/ (see
+  # "helmUpdateSubChartArchives" in renovate.json): Flux renders from it.
+  - name: temporal
+    version: "1.10.0"
+    repository: https://go.temporal.io/helm-charts
