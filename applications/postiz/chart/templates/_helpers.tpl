@@ -68,6 +68,15 @@ app.kubernetes.io/component: {{ .component }}
 {{- end }}
 
 {{/*
+Address of the Temporal frontend service rendered by the temporal subchart
+(its fullname is "<release>-temporal", the component suffix is "-frontend").
+Checked against `helm template`: release "postiz" gives postiz-temporal-frontend:7233.
+*/}}
+{{- define "postiz-stack.temporal.address" -}}
+{{- printf "%s-temporal-frontend:7233" .Release.Name }}
+{{- end }}
+
+{{/*
 Database fullname helper
 */}}
 {{- define "postiz-stack.database.fullname" -}}

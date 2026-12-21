@@ -1,0 +1,24 @@
+---
+# Public Ingress. No spec.tls: TLS ends at Cloudflare and the tunnel delivers
+# plain HTTP to traefik-external (same as homebudget-web and tekton-webhook).
+# No Authentik annotation: Authentik is internal only, and the OAuth callbacks
+# of the social networks must reach the frontend.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: postiz
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "postiz") | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: postiz
+                port:
+                  number: 5000
