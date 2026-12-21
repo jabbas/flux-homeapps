@@ -1,0 +1,88 @@
+{{- $dbFullname := include "postiz-stack.database.fullname" . -}}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ $dbFullname }}
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "database") | nindent 4 }}
+spec:
+  instances: {{ .Values.database.instances }}
+  # Pinned explicitly (no floating tag): without imageName a CloudNativePG
+  # operator upgrade would change the PostgreSQL image under us.
+  imageName: {{ printf "%s:%s" .Values.database.image.repository .Values.database.image.tag | quote }}
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+  bootstrap:
+    initdb:
+      # Postiz uses this database; Temporal uses the two Database objects below.
+      database: postiz
+      owner: postiz
+  storage:
+    storageClass: {{ .Values.database.storageClass }}
+    size: {{ .Values.database.size }}
+  resources:
+    {{- toYaml .Values.database.resources | nindent 4 }}
+  backup:
+    volumeSnapshot:
+      className: {{ .Values.database.snapshotClassName }}
+      online: true
+      # Explicit (the operator default is the same): snapshots must outlive the
+      # Backup objects and the cluster, so they are never garbage collected with them.
+      snapshotOwnerReference: none
+      onlineConfiguration:
+        waitForArchive: true
+        immediateCheckpoint: true
+  monitoring:
+    enablePodMonitor: false
+---
+# Temporal databases. The same owner as Postiz (one application, one trust
+# boundary): Temporal connects as "postiz" with the password from the
+# CloudNativePG-generated secret {{ $dbFullname }}-app.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: {{ $dbFullname }}-temporal
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "database") | nindent 4 }}
+spec:
+  name: temporal
+  owner: postiz
+  cluster:
+    name: {{ $dbFullname }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: {{ $dbFullname }}-temporal-visibility
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "database") | nindent 4 }}
+spec:
+  name: temporal_visibility
+  owner: postiz
+  cluster:
+    name: {{ $dbFullname }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: {{ $dbFullname }}-daily
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "database") | nindent 4 }}
+spec:
+  # SIX-field cron with a leading seconds field (robfig/cron), NOT the
+  # five-field Unix/Kubernetes format. A five-field value passes validation but
+  # is silently shifted, so the weekday is consumed as the month - which is how
+  # authentik-stack-db ended up with zero backups for 22 days.
+  # Format: <sec> <min> <hour> <day-of-month> <month> <day-of-week>
+  schedule: {{ .Values.database.backupSchedule | quote }}
+  # Take the first backup right away so the snapshot mechanism is exercised at
+  # deployment time, not a day later.
+  immediate: true
+  # No owner reference: backups survive "helm uninstall" and remediation
+  # (same as homebudget-db-daily).
+  backupOwnerReference: none
+  cluster:
+    name: {{ $dbFullname }}
+  method: volumeSnapshot

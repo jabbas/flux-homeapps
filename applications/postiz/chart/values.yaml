@@ -2,6 +2,35 @@
 nameOverride: ""
 fullnameOverride: ""
 
+# --- Wrapper chart values ---
+
+# One CloudNativePG cluster for Postiz (database "postiz") and Temporal
+# (databases "temporal" and "temporal_visibility").
+database:
+  instances: 2
+  size: 5Gi
+  # CNPG does not reconcile storageClass on existing PVCs; this field applies
+  # only to newly created volumes.
+  storageClass: zfs-iscsi-db
+  # The volumes above are iSCSI zvols (zfs-iscsi-db), so snapshots need the iSCSI
+  # driver's class. The NFS class (democratic-csi) snapshots a stale NFS dataset of
+  # the same name left over from before the move to iSCSI: CNPG still reports the
+  # backup "completed" but it holds no live data.
+  snapshotClassName: democratic-csi-iscsi
+  # Six-field cron (seconds first), UTC. Daily at 01:30, 30 minutes after homebudget.
+  backupSchedule: "0 30 1 * * *"
+  # PostgreSQL 16: the newest major version that both Temporal (tested 13-16)
+  # and Postiz (>= 14) support. Repository and tag are separate keys for Renovate.
+  image:
+    repository: ghcr.io/cloudnative-pg/postgresql
+    tag: 16.16-system-trixie
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
 # --- Upstream temporal subchart overrides (charts/temporal-1.10.0.tgz) ---
 #
 # Subchart values cannot use templates, so the names below are literal. They
