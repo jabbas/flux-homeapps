@@ -12,6 +12,7 @@
       "//chart/Chart\\.ya?ml$/"
     ]
   },
+  "postUpdateOptions": ["helmUpdateSubChartArchives"],
   "packageRules": [
     { "matchManagers": ["flux", "helmv3"], "automerge": false },
     { "matchUpdateTypes": ["major"], "labels": ["dependencies", "major"] },
