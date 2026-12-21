@@ -1,0 +1,70 @@
+{{- $redisName := printf "%s-redis" (include "postiz-stack.fullname" .) -}}
+---
+# Redis holds only sessions and cache for Postiz (queues live in Temporal), so
+# there is no PVC and no password: losing it at worst logs the user out.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $redisName }}
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "redis") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "postiz-stack.componentSelectorLabels" (dict "context" . "component" "redis") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "postiz-stack.componentLabels" (dict "context" . "component" "redis") | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: redis
+          image: {{ printf "%s:%s" .Values.redis.image.repository .Values.redis.image.tag | quote }}
+          # No persistence: RDB snapshots and the append-only file are both off.
+          args:
+            - redis-server
+            - --bind
+            - 0.0.0.0
+            - --save
+            - ""
+            - --appendonly
+            - "no"
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          startupProbe:
+            exec:
+              command: [redis-cli, ping]
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: [redis-cli, ping]
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: [redis-cli, ping]
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $redisName }}
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "redis") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "postiz-stack.componentSelectorLabels" (dict "context" . "component" "redis") | nindent 4 }}
+  ports:
+    - name: redis
+      protocol: TCP
+      port: 6379
+      targetPort: redis

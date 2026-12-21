@@ -1,0 +1,161 @@
+{{- $fullname := include "postiz-stack.fullname" . -}}
+{{- $dbFullname := include "postiz-stack.database.fullname" . -}}
+{{- /* One public address, three variables: they must not drift apart, otherwise the UI loads but /api returns 404. */ -}}
+{{- $url := .Values.postiz.url | trimSuffix "/" -}}
+---
+# Files uploaded through Postiz, served by the nginx inside the container at
+# /uploads/ (Instagram and other networks fetch media from that public URL).
+# NFS is fine here: these are plain files, not a database. "keep" makes the
+# PVC survive "helm uninstall" (the class has reclaimPolicy Retain, but Helm
+# would otherwise delete the PVC object and leave the volume Released).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postiz-uploads
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "postiz") | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.postiz.uploads.storageClass }}
+  resources:
+    requests:
+      storage: {{ .Values.postiz.uploads.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postiz
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "postiz") | nindent 4 }}
+spec:
+  replicas: 1
+  # Recreate: exactly one Postiz process at a time. Two pods would run two
+  # "prisma db push" and two orchestrators, and the RWO volume cannot be shared.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "postiz-stack.componentSelectorLabels" (dict "context" . "component" "postiz") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "postiz-stack.componentLabels" (dict "context" . "component" "postiz") | nindent 8 }}
+    spec:
+      # Kubernetes would otherwise inject *_PORT and *_SERVICE_* variables for
+      # every Service in the namespace into this container (spec D15).
+      enableServiceLinks: false
+      containers:
+        - name: postiz
+          image: {{ printf "%s:%s" .Values.postiz.image.repository .Values.postiz.image.tag | quote }}
+          ports:
+            - name: http
+              containerPort: 5000
+              protocol: TCP
+          env:
+            # Public address. Do NOT set PORT (it breaks the nginx routing of /api)
+            # and do NOT set NOT_SECURED (it drops the Secure flag of the session cookie).
+            - name: FRONTEND_URL
+              value: {{ $url | quote }}
+            - name: MAIN_URL
+              value: {{ $url | quote }}
+            - name: NEXT_PUBLIC_BACKEND_URL
+              value: {{ printf "%s/api" $url | quote }}
+            # The backend listens on 3000 inside the container; nginx on 5000 routes to it.
+            - name: BACKEND_INTERNAL_URL
+              value: http://localhost:3000
+            # Registration stays open only until the first account exists
+            # (the owner registers right after the first deployment).
+            - name: DISABLE_REGISTRATION
+              value: "true"
+            - name: IS_GENERAL
+              value: "true"
+            - name: STORAGE_PROVIDER
+              value: local
+            - name: UPLOAD_DIRECTORY
+              value: /uploads
+            - name: NEXT_PUBLIC_UPLOAD_DIRECTORY
+              value: /uploads
+            # Channel tokens are stored encrypted in the database. The key must
+            # outlive the database (see sealed-secrets.yaml); without it every
+            # channel has to be connected again.
+            - name: ENCRYPTION_PROVIDER
+              value: local
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postiz.secretName }}
+                  key: encryption-key
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postiz.secretName }}
+                  key: jwt-secret
+            - name: REDIS_URL
+              value: {{ printf "redis://%s-redis:6379" $fullname | quote }}
+            - name: TEMPORAL_ADDRESS
+              value: {{ include "postiz-stack.temporal.address" . | quote }}
+            - name: TEMPORAL_NAMESPACE
+              value: default
+            # POSTGRES_PASSWORD must stay BEFORE DATABASE_URL: Kubernetes expands
+            # $(VAR) only from variables defined earlier in the list.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $dbFullname }}-app
+                  key: password
+            # connection_limit: Prisma otherwise sizes its pool from the CPU count
+            # (18 cores) per process; three processes use it (spec D3).
+            - name: DATABASE_URL
+              value: {{ printf "postgresql://postiz:$(POSTGRES_PASSWORD)@%s-rw:5432/postiz?connection_limit=10" $dbFullname | quote }}
+          volumeMounts:
+            - name: uploads
+              mountPath: /uploads
+          # Cold start runs "prisma db push" (and maybe a Prisma download), then
+          # starts Next.js: allow up to 10 minutes (60 x 10 s).
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            failureThreshold: 60
+          # /api/ is proxied by nginx to the backend ("App is running!").
+          readinessProbe:
+            httpGet:
+              path: /api/
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          # Liveness checks the frontend only, so a brief backend outage does not
+          # restart the whole container.
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.postiz.resources | nindent 12 }}
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: postiz-uploads
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postiz
+  labels:
+    {{- include "postiz-stack.componentLabels" (dict "context" . "component" "postiz") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "postiz-stack.componentSelectorLabels" (dict "context" . "component" "postiz") | nindent 4 }}
+  ports:
+    - name: http
+      protocol: TCP
+      port: 5000
+      targetPort: http
