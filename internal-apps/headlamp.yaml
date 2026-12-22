@@ -22,7 +22,7 @@ spec:
       # (CrashLoopBackOff on startup; https://github.com/kubernetes-sigs/headlamp/issues/4883).
       # Works at least since 0.43; 0.46.0 is verified (Session TTL: 86400 in the startup log).
       # Version bumps arrive as Renovate pull requests.
-      version: "0.46.0"
+      version: "0.47.0"
       reconcileStrategy: ChartVersion
       sourceRef:
         kind: HelmRepository
