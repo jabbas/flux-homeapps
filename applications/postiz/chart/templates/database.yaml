@@ -82,6 +82,13 @@ spec:
   immediate: true
   # No owner reference: backups survive "helm uninstall" and remediation
   # (same as homebudget-db-daily).
+  #
+  # Known debt: CloudNativePG has no retention for volume snapshots. With
+  # backupOwnerReference: none here and snapshotOwnerReference: none on the
+  # cluster, nothing deletes old Backup and VolumeSnapshot objects (about 365
+  # objects a year). To be handled by a shared retention mechanism or manually
+  # (kubectl delete backups.postgresql.cnpg.io ... after checking which ones
+  # are still needed).
   backupOwnerReference: none
   cluster:
     name: {{ $dbFullname }}
