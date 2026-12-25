@@ -1,7 +1,4 @@
 ---
-nameOverride: ""
-fullnameOverride: ""
-
 # --- Wrapper chart values ---
 
 # One CloudNativePG cluster for Postiz (database "postiz") and Temporal
