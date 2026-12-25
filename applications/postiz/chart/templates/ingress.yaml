@@ -12,7 +12,8 @@ metadata:
 spec:
   ingressClassName: {{ .Values.ingress.className }}
   rules:
-    - host: {{ .Values.ingress.host }}
+    # The host comes from postiz.url, the one public address of Postiz.
+    - host: {{ (urlParse .Values.postiz.url).host }}
       http:
         paths:
           - path: /

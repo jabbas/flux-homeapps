@@ -30,8 +30,8 @@ database:
 
 postiz:
   # The one public address of Postiz. FRONTEND_URL, MAIN_URL and
-  # NEXT_PUBLIC_BACKEND_URL (+ "/api") are all derived from it, so they cannot
-  # drift apart. No trailing slash. OAuth callbacks of every social network are
+  # NEXT_PUBLIC_BACKEND_URL (+ "/api") and the Ingress host are all derived from
+  # it, so they cannot drift apart. No trailing slash. OAuth callbacks of every social network are
   # registered as <url>/integrations/social/<provider>, so changing it later is expensive.
   url: https://postiz.jabbas.eu
   image:
@@ -67,7 +67,7 @@ redis:
 
 ingress:
   className: traefik-external
-  host: postiz.jabbas.eu
+  # No host key: the Ingress host is taken from postiz.url.
 
 # --- Upstream temporal subchart overrides (charts/temporal-1.10.0.tgz) ---
 #
