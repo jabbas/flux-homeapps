@@ -81,7 +81,9 @@ spec:
             - name: BACKEND_INTERNAL_URL
               value: http://localhost:3000
             # Local registration stays open only until the first organization
-            # exists (the owner registers right after the first deployment).
+            # exists (the owner signs in through Authentik right after the first
+            # deployment, which creates it; do not register a local account
+            # first: Postiz does not link accounts by e-mail address).
             # DISABLE_REGISTRATION does NOT apply to the GENERIC OAuth provider
             # below: every user that Authentik lets in gets an account, so the
             # only access control is the postiz-admins group in Authentik.
@@ -91,17 +93,13 @@ spec:
             # POSTIZ_GENERIC_OAUTH are both set.
             - name: IS_GENERAL
               value: "true"
-            # Login through Authentik (values: oauth). The two NEXT_PUBLIC_ names
-            # are read by the Next.js server layout at run time, so plain
-            # container variables are enough (no rebuild of the image).
+            # Login through Authentik (values: oauth). The NEXT_PUBLIC_ name
+            # is read by the Next.js server layout at run time, so a plain
+            # container variable is enough (no rebuild of the image).
             - name: POSTIZ_GENERIC_OAUTH
               value: "true"
             - name: NEXT_PUBLIC_POSTIZ_OAUTH_DISPLAY_NAME
               value: {{ .Values.oauth.displayName | quote }}
-            {{- if .Values.oauth.logoUrl }}
-            - name: NEXT_PUBLIC_POSTIZ_OAUTH_LOGO_URL
-              value: {{ .Values.oauth.logoUrl | quote }}
-            {{- end }}
             - name: POSTIZ_OAUTH_AUTH_URL
               value: {{ .Values.oauth.authUrl | quote }}
             - name: POSTIZ_OAUTH_TOKEN_URL
