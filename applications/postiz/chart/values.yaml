@@ -66,10 +66,8 @@ oauth:
   authUrl: https://authentik.dev.home/application/o/authorize/
   # Addresses the Postiz POD calls. They stay inside the cluster over plain HTTP,
   # so the pod does not need to trust the jabbas-ca certificate of authentik.dev.home.
-  tokenUrl: http://authentik-stack-server.authentik.svc/application/o/token/
-  userInfoUrl: http://authentik-stack-server.authentik.svc/application/o/userinfo/
-  # Optional address of an image shown on the login button; empty = no logo.
-  logoUrl: ""
+  tokenUrl: http://authentik-stack-server.authentik.svc.cluster.local/application/o/token/
+  userInfoUrl: http://authentik-stack-server.authentik.svc.cluster.local/application/o/userinfo/
   # Secret with the client secret. Authentik generates it and Reflector copies it
   # from the authentik namespace (flux-home-system, authentik chart), so there is
   # no value in this repository.
