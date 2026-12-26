@@ -45,7 +45,7 @@ spec:
         {{- include "postiz-stack.componentLabels" (dict "context" . "component" "postiz") | nindent 8 }}
     spec:
       # Kubernetes would otherwise inject *_PORT and *_SERVICE_* variables for
-      # every Service in the namespace into this container (spec D15).
+      # every Service in the namespace into this container.
       enableServiceLinks: false
       containers:
         - name: postiz
@@ -117,7 +117,7 @@ spec:
               value: local
             - name: UPLOAD_DIRECTORY
               value: /uploads
-            # Value from the spec. The v2.30.0 code reads the variable named
+            # The v2.30.0 code reads the variable named
             # NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY, but only for media paths
             # without "http"; the local storage always stores full URLs
             # (FRONTEND_URL/uploads/...), so that branch is not reached. If media
@@ -154,7 +154,7 @@ spec:
                   name: {{ $dbFullname }}-app
                   key: password
             # connection_limit: Prisma otherwise sizes its pool from the CPU count
-            # (18 cores) per process; three processes use it (spec D3).
+            # (18 cores) per process; three processes use it.
             - name: DATABASE_URL
               value: {{ printf "postgresql://postiz:$(POSTGRES_PASSWORD)@%s-rw:5432/postiz?connection_limit=10" $dbFullname | quote }}
           # No /config volume: the upstream docker-compose mounts one, but nothing
