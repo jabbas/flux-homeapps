@@ -43,6 +43,8 @@ postiz:
   secretName: postiz-secrets
   uploads:
     # NFS with reclaimPolicy Retain; plain files, so NFS is acceptable.
+    # NOT covered by the database backup: restoring the database does not
+    # restore these files. Back up the volume outside this chart.
     storageClass: zfs-nfs-db
     size: 10Gi
   resources:
