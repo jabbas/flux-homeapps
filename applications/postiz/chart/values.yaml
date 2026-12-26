@@ -20,7 +20,7 @@ database:
   # and Postiz (>= 14) support. Repository and tag are separate keys for Renovate.
   image:
     repository: ghcr.io/cloudnative-pg/postgresql
-    tag: 16.16-system-trixie
+    tag: 19.0-system-trixie
   resources:
     requests:
       cpu: 50m
