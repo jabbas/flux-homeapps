@@ -24,7 +24,7 @@
 # a path can match only through the header branch (otherwise Traefik
 # answers 404).
 #
-# Everything else (interface, API, first-registration form) matches only when
+# Everything else (interface, API, login) matches only when
 # Cloudflare reports the home address in CF-Connecting-IP. Any other request
 # gets the Traefik 404, so the interface is not reachable from the internet.
 # The parentheses around the "||" are required: "&&" binds tighter than "||",

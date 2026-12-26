@@ -130,7 +130,7 @@ temporal:
               # CloudNativePG creates the databases (templates/database.yaml).
               createDatabase: false
               manageSchema: true
-              # Connection budget (spec D3): 4 services x 2 stores x 5 connections.
+              # Connection budget: 4 services x 2 stores x 5 connections.
               maxConns: 5
               maxIdleConns: 2
           visibility:
