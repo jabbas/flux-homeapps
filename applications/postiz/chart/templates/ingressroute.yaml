@@ -10,9 +10,19 @@
 # slash that nginx in the Postiz container would decode into "/", turning
 # /uploads/..%2Fapi%2F into /api/), and no dot except the final extension (so
 # no ".."; the character before the extension dot is never a slash, so no
-# hidden file such as /uploads/a/.x). Traefik removes dot segments and decodes unreserved characters
-# before matching. Any path with an encoded reserved character is not public
-# and falls through to the header branch.
+# hidden file such as /uploads/a/.x).
+#
+# "No percent sign" applies to the path as Traefik matches it AFTER
+# normalization. Traefik first decodes unreserved characters (for example
+# %2E becomes ".") and removes "." and ".." segments and double slashes
+# (normalizePath and sanitizePath, both on by default), and nginx receives
+# that already normalized path. So /uploads/%2E%2E/api becomes /api and does
+# not match. This relies on the default sanitizePath=true (the Traefik
+# configuration in flux-home-system does not change it); the expression is
+# safe without it as well, because it never admits a percent sign or a
+# dot segment. A path with an encoded reserved character is not public: such
+# a path can match only through the header branch (otherwise Traefik
+# answers 404).
 #
 # Everything else (interface, API, first-registration form) matches only when
 # Cloudflare reports the home address in CF-Connecting-IP. Any other request
