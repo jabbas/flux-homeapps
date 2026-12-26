@@ -1,25 +1,38 @@
 ---
-# Public Ingress. No spec.tls: TLS ends at Cloudflare and the tunnel delivers
-# plain HTTP to traefik-external (same as homebudget-web and tekton-webhook).
-# No Authentik annotation: Authentik is internal only, and the OAuth callbacks
+# IngressRoute instead of Ingress: a plain Ingress cannot match a request header.
+#
+# The public side serves only /uploads/: Postiz builds media URLs from
+# FRONTEND_URL, and the social networks (Instagram, TikTok) must download the
+# media from there.
+#
+# Everything else (interface, API, first-registration form) matches only when
+# Cloudflare reports the home address in CF-Connecting-IP. Cloudflare sets that
+# header itself and a client cannot forge it (same trust as clientIpHeader in
+# homebudget). Any other request gets the Traefik 404, so the interface is not
+# reachable from the internet.
+#
+# entryPoints: web only. Both Traefik instances run --providers.kubernetescrd
+# without an ingress class filter, so both load this route. The internal
+# instance redirects its "web" entry point to HTTPS before routing, so it never
+# serves this route. Do not add websecure.
+#
+# No tls: TLS ends at Cloudflare and the tunnel delivers plain HTTP to
+# traefik-external (same as homebudget-web and tekton-webhook).
+# No Authentik middleware: Authentik is internal only, and the OAuth callbacks
 # of the social networks must reach the frontend.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
 metadata:
   name: postiz
   labels:
     {{- include "postiz-stack.componentLabels" (dict "context" . "component" "postiz") | nindent 4 }}
 spec:
-  ingressClassName: {{ .Values.ingress.className }}
-  rules:
+  entryPoints:
+    - web
+  routes:
     # The host comes from postiz.url, the one public address of Postiz.
-    - host: {{ (urlParse .Values.postiz.url).host }}
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: postiz
-                port:
-                  number: 5000
+    - kind: Rule
+      match: Host(`{{ (urlParse .Values.postiz.url).host }}`) && (PathPrefix(`/uploads/`) || Header(`CF-Connecting-IP`, `{{ .Values.ingress.homeAddress }}`))
+      services:
+        - name: postiz
+          port: 5000

@@ -30,7 +30,7 @@ database:
 
 postiz:
   # The one public address of Postiz. FRONTEND_URL, MAIN_URL and
-  # NEXT_PUBLIC_BACKEND_URL (+ "/api") and the Ingress host are all derived from
+  # NEXT_PUBLIC_BACKEND_URL (+ "/api") and the route host are all derived from
   # it, so they cannot drift apart. No trailing slash. OAuth callbacks of every social network are
   # registered as <url>/integrations/social/<provider>, so changing it later is expensive.
   url: https://postiz.jabbas.eu
@@ -66,8 +66,13 @@ redis:
       memory: 128Mi
 
 ingress:
-  className: traefik-external
-  # No host key: the Ingress host is taken from postiz.url.
+  # Public address of the home connection. It is the only client address that
+  # may reach anything but /uploads/. A change of the address locks the owner
+  # out (404) until this value is updated. If the home connection ever gets
+  # IPv6 and Cloudflare reports an IPv6 client address, this rule will not
+  # match it.
+  homeAddress: "185.170.224.141"
+  # No host key: the route host is taken from postiz.url.
 
 # --- Upstream temporal subchart overrides (charts/temporal-1.10.0.tgz) ---
 #
