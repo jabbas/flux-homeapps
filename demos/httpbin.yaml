@@ -23,15 +23,15 @@ spec:
         memory: 64Mi
     # Chart 1.0.0 has no `topologySpreadConstraints` value (a previous block here was
     # silently ignored; flate flags such values), so no spread constraint is applied.
+    # Internal network only. A public httpbin reflects any `Origin` header together with
+    # `Access-Control-Allow-Credentials: true`, so every application that sets a cookie
+    # with `Domain=.jabbas.eu` would be exposed to cross-origin credentialed requests
+    # through it.
     ingress:
       enabled: true
-      className: traefik-external
+      className: traefik-internal
       hosts:
-        - host: httpbin.jabbas.eu
-          paths:
-            - path: /
-              pathType: ImplementationSpecific
-        - host: httpbin.test.jabbas.eu
+        - host: httpbin.dev.home
           paths:
             - path: /
               pathType: ImplementationSpecific
