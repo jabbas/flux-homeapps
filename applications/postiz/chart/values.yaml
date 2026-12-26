@@ -66,11 +66,13 @@ redis:
       memory: 128Mi
 
 ingress:
-  # Public address of the home connection. It is the only client address that
-  # may reach anything but /uploads/. A change of the address locks the owner
-  # out (404) until this value is updated. If the home connection ever gets
-  # IPv6 and Cloudflare reports an IPv6 client address, this rule will not
-  # match it.
+  # Public address of the home connection. Requests that carry it in
+  # CF-Connecting-IP (set by Cloudflare) are the only ones routed to anything
+  # but the plain media paths under /uploads/ (see the allow-list in
+  # templates/ingressroute.yaml). A change of the address locks the owner out
+  # (404) until this value is updated. If the home connection uses IPv6, put
+  # the address Cloudflare reports into this value or switch the rule to a
+  # regular expression.
   homeAddress: "185.170.224.141"
   # No host key: the route host is taken from postiz.url.
 

@@ -63,9 +63,11 @@ spec:
             # Cookie scope: Postiz sets the "auth" cookie with Domain=.jabbas.eu
             # (derived from FRONTEND_URL), Secure, HttpOnly and SameSite=None, so the
             # browser sends it to every *.jabbas.eu host, including the apex. The
-            # scope is unchanged, but the risk is smaller: the interface answers only
-            # to the home address (see ingress.yaml), so a leaked cookie is useless
-            # from elsewhere. It is still accepted only because the other public
+            # scope is unchanged. The route (see ingressroute.yaml) sends the interface
+            # only requests that carry the home address in CF-Connecting-IP and
+            # only the media allow-list to everyone else, which narrows where a
+            # leaked cookie can be used, but it is a routing rule, not
+            # authentication. The cookie is still accepted only because the other public
             # hosts do not reflect cookies or allow credentialed cross-origin
             # requests (httpbin was moved to the internal ingress for this reason).
             # Any new public host under jabbas.eu must keep that property.
