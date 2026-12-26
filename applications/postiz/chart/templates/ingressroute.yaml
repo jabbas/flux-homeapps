@@ -13,12 +13,13 @@
 # hidden file such as /uploads/a/.x).
 #
 # "No percent sign" applies to the path as Traefik matches it AFTER
-# normalization. Traefik first decodes unreserved characters (for example
-# %2E becomes ".") and removes "." and ".." segments and double slashes
-# (normalizePath and sanitizePath, both on by default), and nginx receives
-# that already normalized path. So /uploads/%2E%2E/api becomes /api and does
-# not match. This relies on the default sanitizePath=true (the Traefik
-# configuration in flux-home-system does not change it); the expression is
+# normalization. Traefik always decodes unreserved characters (for example
+# %2E becomes ".", not configurable) and, with the entry point option
+# sanitizePath (default true), removes "." and ".." segments and double
+# slashes; nginx receives that already normalized path. So
+# /uploads/%2E%2E/api becomes /api and does not match. This relies on the
+# default sanitizePath=true (the Traefik configuration in flux-home-system
+# does not change it); the expression is
 # safe without it as well, because it never admits a percent sign or a
 # dot segment. A path with an encoded reserved character is not public: such
 # a path can match only through the header branch (otherwise Traefik
@@ -35,9 +36,10 @@
 # no direct path from the internet to traefik-external. It does NOT come from
 # forwardedHeaders.trustedIPs, which governs only X-Forwarded-*. Traefik
 # matches Header as "the value is among the values of the header", so a forged
-# extra header value would match if Cloudflare passed it through; the test in
-# the pull request description (forged header from a phone) is a hard
-# condition for merging.
+# extra header value would match if Cloudflare passed it through. This can
+# only be tested on the live route: right after the first deployment, send a
+# forged CF-Connecting-IP header from outside the home network (a phone on a
+# mobile network); if the interface answers, delete this route at once.
 #
 # entryPoints: web only. Both Traefik instances run --providers.kubernetescrd
 # without an ingress class filter, so both load this route. The internal
