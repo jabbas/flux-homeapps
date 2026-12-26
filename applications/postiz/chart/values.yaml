@@ -38,7 +38,7 @@ postiz:
     repository: ghcr.io/gitroomhq/postiz-app
     # Postiz ships security fixes every few days and runs "prisma db push" on
     # every start: bump this tag deliberately (Renovate pull request), never float.
-    tag: v2.30.0
+    tag: v2.31.0
   # SealedSecret in sealed-secrets.yaml (keys jwt-secret and encryption-key).
   secretName: postiz-secrets
   uploads:
