@@ -140,6 +140,16 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.postiz.secretName }}
                   key: jwt-secret
+            {{- with .Values.facebook.appId }}
+            # Facebook Pages (values: facebook).
+            - name: FACEBOOK_APP_ID
+              value: {{ . | quote }}
+            - name: FACEBOOK_APP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.postiz.secretName }}
+                  key: facebook-app-secret
+            {{- end }}
             - name: REDIS_URL
               value: {{ printf "redis://%s-redis:6379" $fullname | quote }}
             - name: TEMPORAL_ADDRESS

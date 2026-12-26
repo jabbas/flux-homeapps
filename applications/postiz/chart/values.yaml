@@ -55,6 +55,15 @@ postiz:
       cpu: 2000m
       memory: 2048Mi
 
+# Meta app used to connect Facebook Pages (also Instagram through a Page).
+# Redirect URI to register in the Meta app: <postiz.url>/integrations/social/facebook
+# The App ID is public. The App Secret is the key "facebook-app-secret" of the
+# secret postiz.secretName (sealed-secrets.yaml): add it in the same commit that
+# sets appId, otherwise the pod waits for the missing key.
+# Empty appId = Facebook is off and no variables are rendered.
+facebook:
+  appId: "1829130475038557"
+
 # Login through Authentik (Postiz "generic OAuth"). The provider, the application
 # and the postiz-admins group are defined in flux-home-system (authentik-blueprints);
 # merge that change first. Postiz asks Authentik for the scopes openid, profile and
