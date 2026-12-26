@@ -53,6 +53,29 @@ postiz:
       cpu: 2000m
       memory: 2048Mi
 
+# Login through Authentik (Postiz "generic OAuth"). The provider, the application
+# and the postiz-admins group are defined in flux-home-system (authentik-blueprints);
+# merge that change first. Postiz asks Authentik for the scopes openid, profile and
+# email and returns the browser to <postiz.url>/settings.
+oauth:
+  # Text of the login button.
+  displayName: Authentik
+  # Client ID of the "Postiz OAuth" provider in Authentik.
+  clientId: postiz-id
+  # Address the BROWSER opens (works from the home network).
+  authUrl: https://authentik.dev.home/application/o/authorize/
+  # Addresses the Postiz POD calls. They stay inside the cluster over plain HTTP,
+  # so the pod does not need to trust the jabbas-ca certificate of authentik.dev.home.
+  tokenUrl: http://authentik-stack-server.authentik.svc/application/o/token/
+  userInfoUrl: http://authentik-stack-server.authentik.svc/application/o/userinfo/
+  # Optional address of an image shown on the login button; empty = no logo.
+  logoUrl: ""
+  # Secret with the client secret. Authentik generates it and Reflector copies it
+  # from the authentik namespace (flux-home-system, authentik chart), so there is
+  # no value in this repository.
+  secretName: authentik-stack-postiz-oauth
+  secretKey: POSTIZ_OAUTH_CLIENT_SECRET
+
 redis:
   image:
     repository: redis
