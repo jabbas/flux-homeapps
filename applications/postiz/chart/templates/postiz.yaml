@@ -80,12 +80,41 @@ spec:
             # The backend listens on 3000 inside the container; nginx on 5000 routes to it.
             - name: BACKEND_INTERNAL_URL
               value: http://localhost:3000
-            # Registration stays open only until the first account exists
-            # (the owner registers right after the first deployment).
+            # Local registration stays open only until the first organization
+            # exists (the owner registers right after the first deployment).
+            # DISABLE_REGISTRATION does NOT apply to the GENERIC OAuth provider
+            # below: every user that Authentik lets in gets an account, so the
+            # only access control is the postiz-admins group in Authentik.
             - name: DISABLE_REGISTRATION
               value: "true"
+            # The frontend shows the OAuth login button only when IS_GENERAL and
+            # POSTIZ_GENERIC_OAUTH are both set.
             - name: IS_GENERAL
               value: "true"
+            # Login through Authentik (values: oauth). The two NEXT_PUBLIC_ names
+            # are read by the Next.js server layout at run time, so plain
+            # container variables are enough (no rebuild of the image).
+            - name: POSTIZ_GENERIC_OAUTH
+              value: "true"
+            - name: NEXT_PUBLIC_POSTIZ_OAUTH_DISPLAY_NAME
+              value: {{ .Values.oauth.displayName | quote }}
+            {{- if .Values.oauth.logoUrl }}
+            - name: NEXT_PUBLIC_POSTIZ_OAUTH_LOGO_URL
+              value: {{ .Values.oauth.logoUrl | quote }}
+            {{- end }}
+            - name: POSTIZ_OAUTH_AUTH_URL
+              value: {{ .Values.oauth.authUrl | quote }}
+            - name: POSTIZ_OAUTH_TOKEN_URL
+              value: {{ .Values.oauth.tokenUrl | quote }}
+            - name: POSTIZ_OAUTH_USERINFO_URL
+              value: {{ .Values.oauth.userInfoUrl | quote }}
+            - name: POSTIZ_OAUTH_CLIENT_ID
+              value: {{ .Values.oauth.clientId | quote }}
+            - name: POSTIZ_OAUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.oauth.secretName }}
+                  key: {{ .Values.oauth.secretKey }}
             - name: STORAGE_PROVIDER
               value: local
             - name: UPLOAD_DIRECTORY
