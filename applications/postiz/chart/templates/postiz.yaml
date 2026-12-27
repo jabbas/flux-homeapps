@@ -150,6 +150,16 @@ spec:
                   name: {{ $.Values.postiz.secretName }}
                   key: facebook-app-secret
             {{- end }}
+            {{- with .Values.youtube.clientId }}
+            # YouTube (values: youtube).
+            - name: YOUTUBE_CLIENT_ID
+              value: {{ . | quote }}
+            - name: YOUTUBE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.postiz.secretName }}
+                  key: youtube-client-secret
+            {{- end }}
             {{- if .Values.automations.enabled }}
             # Comment automations (values: automations). The variable switches the
             # feature on: Postiz answers the Meta webhook handshake only when

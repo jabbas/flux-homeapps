@@ -39,9 +39,10 @@ postiz:
     # Postiz ships security fixes every few days and runs "prisma db push" on
     # every start: bump this tag deliberately (Renovate pull request), never float.
     tag: v2.30.0
-  # SealedSecret in sealed-secrets.yaml (keys jwt-secret, encryption-key and
-  # facebook-app-secret). The verify token of the comment automations is not
-  # here: it lives in the separate generated secret postiz-automations.
+  # SealedSecret in sealed-secrets.yaml (keys jwt-secret, encryption-key,
+  # facebook-app-secret and, once YouTube is on, youtube-client-secret). The
+  # verify token of the comment automations is not here: it lives in the separate
+  # generated secret postiz-automations.
   secretName: postiz-secrets
   uploads:
     # NFS with reclaimPolicy Retain; plain files, so NFS is acceptable.
@@ -65,6 +66,16 @@ postiz:
 # Empty appId = Facebook is off and no variables are rendered.
 facebook:
   appId: "1829130475038557"
+
+# Google Cloud OAuth client used to connect the YouTube channel (project
+# "tajnadruzynapaczka"). Authorized redirect URI of the client:
+# <postiz.url>/integrations/social/youtube
+# The client ID is public. The client secret is the key "youtube-client-secret" of
+# the secret postiz.secretName (sealed-secrets.yaml): add it in the same commit
+# that sets clientId, otherwise the pod waits for the missing key.
+# Empty clientId = YouTube is off and no variables are rendered.
+youtube:
+  clientId: ""
 
 # Automatic replies to comments (Facebook Pages). The verify token is generated
 # by the generated-secrets-operator (templates/automations-secret.yaml, secret
