@@ -150,6 +150,17 @@ spec:
                   name: {{ $.Values.postiz.secretName }}
                   key: facebook-app-secret
             {{- end }}
+            {{- if .Values.automations.enabled }}
+            # Comment automations (values: automations). The variable switches the
+            # feature on: Postiz answers the Meta webhook handshake only when
+            # hub.verify_token equals it. AUTOMATIONS_WEBHOOKS_ONLY stays unset
+            # on purpose (it would reduce Postiz to the webhook receiver).
+            - name: AUTOMATIONS_VERIFY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postiz.secretName }}
+                  key: automations-verify-token
+            {{- end }}
             - name: REDIS_URL
               value: {{ printf "redis://%s-redis:6379" $fullname | quote }}
             - name: TEMPORAL_ADDRESS

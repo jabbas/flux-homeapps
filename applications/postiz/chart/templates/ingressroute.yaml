@@ -52,10 +52,21 @@
 # No Authentik middleware: Authentik is internal only, and the OAuth callbacks
 # of the social networks must reach the frontend.
 #
-# Known limitations: the Meta automation webhooks (/public/automations/...;
-# the feature is off without AUTOMATIONS_VERIFY_TOKEN) and the public API
-# /public/v1 are unreachable from the internet. Enabling them needs a
-# deliberate change of this rule.
+# Second route: the Facebook webhook of the comment automations
+# (/api/public/automations/facebook, see automations in values.yaml). Meta's
+# servers call it from the internet, so it is public. The match is one exact
+# Path: no prefix and no regular expression, so nothing else becomes public,
+# and it has no percent sign, so the encoded-slash reasoning above still holds
+# (a path with an encoded slash, or a trailing slash, gets the Traefik 404).
+# Why a public endpoint is acceptable: a GET (the subscription handshake) is
+# answered only with the secret AUTOMATIONS_VERIFY_TOKEN, and a POST only with a
+# valid X-Hub-Signature-256 (HMAC of the body with the Meta app secret); Postiz
+# answers anything else with 403. If the route ever answers on / or /api/, remove it.
+#
+# Known limitations: the public API /public/v1 stays unreachable from the
+# internet (it needs the home address like the interface). The Instagram webhook
+# (/api/public/automations/instagram) is not routed because no Instagram
+# channel is connected; add it as a second exact Path when one is.
 #
 # Considered hardening outside this chart: set
 # --entryPoints.web.http.encodedCharacters.allowEncodedSlash=false (and the
@@ -77,3 +88,11 @@ spec:
       services:
         - name: postiz
           port: 5000
+    {{- if .Values.automations.enabled }}
+    # Public webhook of the comment automations (see the comment at the top).
+    - kind: Rule
+      match: Host(`{{ (urlParse .Values.postiz.url).host }}`) && Path(`/api/public/automations/facebook`)
+      services:
+        - name: postiz
+          port: 5000
+    {{- end }}

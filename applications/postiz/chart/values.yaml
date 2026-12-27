@@ -39,7 +39,8 @@ postiz:
     # Postiz ships security fixes every few days and runs "prisma db push" on
     # every start: bump this tag deliberately (Renovate pull request), never float.
     tag: v2.30.0
-  # SealedSecret in sealed-secrets.yaml (keys jwt-secret and encryption-key).
+  # SealedSecret in sealed-secrets.yaml (keys jwt-secret, encryption-key,
+  # facebook-app-secret and automations-verify-token).
   secretName: postiz-secrets
   uploads:
     # NFS with reclaimPolicy Retain; plain files, so NFS is acceptable.
@@ -63,6 +64,12 @@ postiz:
 # Empty appId = Facebook is off and no variables are rendered.
 facebook:
   appId: "1829130475038557"
+
+# Automatic replies to comments (Facebook Pages). Needs the key
+# "automations-verify-token" in the secret postiz.secretName (sealed-secrets.yaml)
+# and a Meta webhook (callback <postiz.url>/api/public/automations/facebook).
+automations:
+  enabled: true
 
 # Login through Authentik (Postiz "generic OAuth"). The provider, the application
 # and the postiz-admins group are defined in flux-home-system (authentik-blueprints);
