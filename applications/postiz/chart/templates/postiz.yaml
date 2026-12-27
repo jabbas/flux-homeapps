@@ -158,8 +158,8 @@ spec:
             - name: AUTOMATIONS_VERIFY_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.postiz.secretName }}
-                  key: automations-verify-token
+                  name: postiz-automations
+                  key: verify-token
             {{- end }}
             - name: REDIS_URL
               value: {{ printf "redis://%s-redis:6379" $fullname | quote }}
