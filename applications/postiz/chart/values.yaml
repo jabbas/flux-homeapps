@@ -75,7 +75,7 @@ facebook:
 # that sets clientId, otherwise the pod waits for the missing key.
 # Empty clientId = YouTube is off and no variables are rendered.
 youtube:
-  clientId: ""
+  clientId: "143280021687-vol5oikbucitbb9oqgm230mq98h5a18u.apps.googleusercontent.com"
 
 # Automatic replies to comments (Facebook Pages). The verify token is generated
 # by the generated-secrets-operator (templates/automations-secret.yaml, secret
