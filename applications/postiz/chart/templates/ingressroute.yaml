@@ -52,12 +52,15 @@
 # No Authentik middleware: Authentik is internal only, and the OAuth callbacks
 # of the social networks must reach the frontend.
 #
-# Second route: the Facebook webhook of the comment automations
-# (/api/public/automations/facebook, see automations in values.yaml). Meta's
-# servers call it from the internet, so it is public. The match is one exact
-# Path: no prefix and no regular expression, so nothing else becomes public,
-# and it has no percent sign, so the encoded-slash reasoning above still holds
-# (a path with an encoded slash, or a trailing slash, gets the Traefik 404).
+# When automations.enabled is set, a second route serves the Facebook webhook of
+# the comment automations (/api/public/automations/facebook, see automations in
+# values.yaml); with the option off the route is not rendered and the webhook
+# stays closed. Meta's servers call it from the internet, so it is public. The
+# match is one exact Path: no prefix and no regular expression, so nothing else
+# becomes public, and it has no percent sign, so the encoded-slash reasoning
+# above still holds (from outside the home network, a path with an encoded
+# slash, or a trailing slash, gets the Traefik 404; from the home address the
+# header branch of the first rule matches).
 # Why a public endpoint is acceptable: a GET (the subscription handshake) is
 # answered only with the secret AUTOMATIONS_VERIFY_TOKEN, and a POST only with a
 # valid X-Hub-Signature-256 (HMAC of the body with the Meta app secret); Postiz
@@ -66,7 +69,7 @@
 # Known limitations: the public API /public/v1 stays unreachable from the
 # internet (it needs the home address like the interface). The Instagram webhook
 # (/api/public/automations/instagram) is not routed because no Instagram
-# channel is connected; add it as a second exact Path when one is.
+# channel is connected; when one is, add another exact Path for it.
 #
 # Considered hardening outside this chart: set
 # --entryPoints.web.http.encodedCharacters.allowEncodedSlash=false (and the
