@@ -126,11 +126,11 @@ ingress:
   # the address Cloudflare reports into this value or switch the rule to a
   # regular expression.
   homeAddress: "185.170.224.141"
-  # Let the cloud of Claude (outbound ranges of Anthropic) call the MCP endpoint
-  # /api/mcp from the internet. Needed for a custom connector in claude.ai and
-  # for scheduled cloud sessions. The API key is the only access control then.
+  # Open the MCP endpoint /api/mcp to the whole internet. Needed for a custom
+  # connector in claude.ai and for scheduled cloud sessions. The API key is the
+  # only access control then.
   # false = the endpoint is reachable from the home address only.
-  mcpFromAnthropic: true
+  mcpPublic: true
   # No host key: the route host is taken from postiz.url.
 
 # --- Upstream temporal subchart overrides (charts/temporal-1.10.0.tgz) ---
