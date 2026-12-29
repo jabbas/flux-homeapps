@@ -76,8 +76,12 @@
 # The ranges are shared by every Anthropic customer, so they are not an access
 # control by themselves: the API key is. Anyone who holds the key can create and
 # delete posts on every channel. Prefer the Authorization header over the key in
-# the path (the path lands in Traefik and Cloudflare logs), and rotate the key
-# (Settings > Developers > Public API) after it was shown anywhere.
+# the path when the client can send one (the path lands in the logs of
+# Cloudflare, Traefik and the nginx in the Postiz container), and rotate the
+# key (Settings > Developers > Public API) after it was shown anywhere.
+# A bare /api/mcp answers 401 "Missing Authorization header" (checked on v2.30.0
+# from the home address). After a deployment, repeat the forged-header test
+# above against /api/mcp from a network outside the ranges: it must stay 404/403.
 # Same trust reasoning as for the home address: Cloudflare sets CF-Connecting-IP
 # and rejects a forged one (error 1000, tested for the home address).
 #
